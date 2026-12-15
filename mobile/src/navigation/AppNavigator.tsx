@@ -2,7 +2,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, Text, useColorScheme } from 'react-native';
+import { Pressable, Text, useColorScheme } from 'react-native';
 import { usePreferences } from '../preferences/Preferences.tsx';
 import { CompanyOverviewScreen } from '../screens/CompanyOverviewScreen.tsx';
 import { ResearchScreen } from '../screens/ResearchScreen.tsx';
@@ -11,24 +11,18 @@ import { SettingsScreen } from '../screens/SettingsScreen.tsx';
 import { HistoricalFinancialsScreen } from '../screens/HistoricalFinancialsScreen.tsx';
 import { ValuationCalculatorScreen } from '../screens/ValuationCalculatorScreen.tsx';
 import { ValuationResultsScreen } from '../screens/ValuationResultsScreen.tsx';
+import { LearnScreen } from '../screens/LearnScreen.tsx';
+import { LearnTopicScreen } from '../screens/LearnTopicScreen.tsx';
+import { CompanySourcesScreen } from '../screens/CompanySourcesScreen.tsx';
+import { AboutScreen } from '../screens/AboutScreen.tsx';
 import { CompanySession } from '../valuation/CompanySession.tsx';
-import { Card, Copy, darkTheme, lightTheme, screenContent } from '../ui/ResearchUI.tsx';
+import { darkTheme, lightTheme } from '../ui/ResearchUI.tsx';
 import type { CompanyRoutes, HomeRoutes, RootRoutes } from './routes.ts';
 
 const Tabs = createBottomTabNavigator<HomeRoutes>();
 const Stack = createNativeStackNavigator<RootRoutes>();
 const CompanyStack = createNativeStackNavigator<CompanyRoutes>();
 const icons: Record<keyof HomeRoutes, string> = { Research: '⌕', Learn: '▤', Settings: '⚙' };
-
-function LearnScreen() {
-  return <ScrollView contentContainerStyle={screenContent}>
-    <Card>
-      <Copy heading>About WorthMeter</Copy>
-      <Copy>WorthMeter uses company filings and adjustable assumptions to help you explore estimated fair value.</Copy>
-      <Copy muted>For education only. WorthMeter does not provide investment advice.</Copy>
-    </Card>
-  </ScrollView>;
-}
 
 function HomeTabs() {
   return <Tabs.Navigator initialRouteName="Research" screenOptions={({ route }) => ({
@@ -58,6 +52,8 @@ function CompanyFlow({ route, navigation }: NativeStackScreenProps<RootRoutes, '
       <CompanyStack.Screen name="History" component={HistoricalFinancialsScreen} options={{ title: 'Historical financials' }} />
       <CompanyStack.Screen name="Calculator" component={ValuationCalculatorScreen} options={{ title: 'DCF calculator' }} />
       <CompanyStack.Screen name="ValuationResults" component={ValuationResultsScreen} options={{ title: 'Valuation results' }} />
+      <CompanyStack.Screen name="CompanySources" component={CompanySourcesScreen} options={{ title: 'Company data sources' }} />
+      <CompanyStack.Screen name="LearnTopic" component={LearnTopicScreen} options={{ title: 'Learn' }} />
     </CompanyStack.Navigator>
   </CompanySession>;
 }
@@ -72,6 +68,8 @@ export function AppNavigator() {
       <Stack.Screen name="Home" component={HomeTabs} options={{ headerShown: false }} />
       <Stack.Screen name="Results" component={SearchResultsScreen} options={{ title: 'Search results' }} />
       <Stack.Screen name="Company" component={CompanyFlow} options={{ headerShown: false }} />
+      <Stack.Screen name="LearnTopic" component={LearnTopicScreen} options={{ title: 'Learn' }} />
+      <Stack.Screen name="About" component={AboutScreen} options={{ title: 'About WorthMeter' }} />
     </Stack.Navigator>
   </NavigationContainer>;
 }

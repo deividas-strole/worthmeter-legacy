@@ -10,6 +10,7 @@ Free educational stock fair-value calculator. No live stock prices, account regi
 2. The backend resolves the ticker to a CIK and retrieves SEC financial data, using a descriptive User-Agent and centralized caching and rate limiting.
 3. The backend normalizes annual reporting periods, currency, cash flows, share counts and other required inputs.
 4. The mobile company stack shares an in-memory financial snapshot across overview, history, calculator, and results. The valuation module calculates scenario valuations locally and updates the results as assumptions change. The oldest source timestamp governs the financial snapshot's freshness. The Treasury reference has an independent freshness window.
+5. Company Sources reads the same financial snapshot. It renders published provenance for reported facts and follows each derived fact's input references within its fiscal period. Learn uses bundled content and requires no backend call.
 
 ## Proposed API
 

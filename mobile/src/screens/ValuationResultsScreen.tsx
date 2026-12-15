@@ -10,6 +10,7 @@ import { useCompanySession } from '../valuation/CompanySession.tsx';
 import { forecastShare, formatAmount, formatEstimate, percentage, scenarioLabels, scenarioNames,
   type ScenarioName } from '../valuation/presentation.ts';
 import { assumptionErrors } from './ValuationCalculatorScreen.tsx';
+import { Disclaimer } from '../ui/EducationUI.tsx';
 
 const views = [{ value: 'forecast', label: 'Forecast chart' }, { value: 'table', label: 'Data table' },
   { value: 'present', label: 'Present value chart' }] as const;
@@ -72,6 +73,8 @@ export function ValuationResultsScreen({ navigation }: NativeStackScreenProps<Co
       <ValuationInputsCard />
     </>}
     <Action label="Adjust assumptions" onPress={() => navigation.navigate('Calculator')} />
-    <Copy muted>For education only. WorthMeter does not provide investment advice.</Copy>
+    <Action label="View valuation input sources" onPress={() => navigation.navigate('CompanySources', { valuation: true })} />
+    <Action label="Learn WorthMeter methodology" onPress={() => navigation.navigate('LearnTopic', { topic: 'methodology' })} />
+    <Disclaimer detailed />
   </ScrollView>;
 }

@@ -1,5 +1,6 @@
 import { CompanyApiError, createApiGet, record, staleFlag, timestamp, type CompanyIdentity, type Reason } from './companies.ts';
 import { isCalendarDate, isPlainDecimal, readValuationInputs, type ValuationInputResult } from '../valuation/inputs.ts';
+import { readDerivedInputs, readProvenance, type DerivedMetric, type FactProvenance, type ReportedMetric } from './provenance.ts';
 
 export const annualMetrics = {
   reportedFreeCashFlow: 'Historical free cash flow',
@@ -10,8 +11,9 @@ export const annualMetrics = {
   debtRepayments: 'Debt repayments',
 } as const;
 export type AnnualMetric = keyof typeof annualMetrics;
-type Fact = { amount: string; provenance?: Record<string, unknown> };
-export type AnnualRow = Record<AnnualMetric, Fact | null> & {
+export type ReportedFact = { amount: string; provenance: FactProvenance | null };
+type DerivedFact = { amount: string; inputs: readonly ReportedMetric[] };
+export type AnnualRow = Record<ReportedMetric, ReportedFact | null> & Record<DerivedMetric, DerivedFact | null> & {
   fiscalYear: number | null; periodStart: string; periodEnd: string; warnings: Reason[];
 };
 const balanceFields = {
@@ -22,7 +24,7 @@ export type Financials = {
   asOf: string; annualCashFlows: AnnualRow[]; warnings: Reason[];
   retrievedAt: { submissions: string; companyFacts: string }; stale: boolean;
   valuation: ValuationInputResult;
-  balances: { label: string; amount: string; asOf: string; unit: 'USD' | 'shares' }[];
+  balances: (ReportedFact & { key: keyof typeof balanceFields; label: string; asOf: string; unit: 'USD' | 'shares' })[];
 };
 export type TreasuryRate = {
   ratePercent: string; observationDate: string; retrievedAt: string; sourceUrl: string; stale: boolean;
@@ -43,10 +45,15 @@ function amount(value: unknown, unit: 'USD' | 'shares'): string {
       (unit === 'shares' && !/^[1-9][0-9]*$/.test(item.amount))) return invalid();
   return item.amount;
 }
-function fact(value: unknown): Fact | null {
+function fact(value: unknown): ReportedFact | null {
   if (value === null) return null;
   const item = record(value);
-  return { amount: amount(item, 'USD'), provenance: item.provenance === undefined ? undefined : record(item.provenance) };
+  return { amount: amount(item, 'USD'), provenance: readProvenance(item.provenance) };
+}
+function derived(value: unknown, metric: DerivedMetric): DerivedFact | null {
+  if (value === null) return null;
+  const item = record(value);
+  return { amount: amount(item, 'USD'), inputs: readDerivedInputs(item.inputs, metric) };
 }
 
 export function parseFinancials(body: Record<string, unknown>, identity: Pick<CompanyIdentity, 'ticker' | 'cik'>): Financials {
@@ -66,18 +73,19 @@ export function parseFinancials(body: Record<string, unknown>, identity: Pick<Co
     return {
       fiscalYear: year, periodStart, periodEnd, warnings: reasons(row.warnings),
       operatingCashFlow: fact(row.operatingCashFlow), capitalExpenditures: fact(row.capitalExpenditures),
-      reportedFreeCashFlow: fact(row.reportedFreeCashFlow), estimatedFcfe: fact(row.estimatedFcfe),
+      reportedFreeCashFlow: derived(row.reportedFreeCashFlow, 'reportedFreeCashFlow'),
+      estimatedFcfe: derived(row.estimatedFcfe, 'estimatedFcfe'),
       debtProceeds: fact(row.debtProceeds), debtRepayments: fact(row.debtRepayments),
     };
   });
   const balances: Financials['balances'] = [];
-  for (const [key, label] of Object.entries(balanceFields)) {
+  for (const key of Object.keys(balanceFields) as (keyof typeof balanceFields)[]) {
     if (body[key] === null) continue;
     const item = record(body[key]);
     const unit = key === 'sharesOutstanding' ? 'shares' : 'USD';
     const date = calendar(item.asOf);
     if (date > asOf) return invalid();
-    balances.push({ label, amount: amount(item, unit), asOf: date, unit });
+    balances.push({ key, label: balanceFields[key], amount: amount(item, unit), asOf: date, unit, provenance: readProvenance(item.provenance) });
   }
   const sources = record(body.retrievedAt);
   const valuation = readValuationInputs(body);

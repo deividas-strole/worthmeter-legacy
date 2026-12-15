@@ -1,5 +1,7 @@
+export const valuationMethodVersion = 'FCFE_DCF_V1';
+
 export interface ValuationInputs {
-  readonly methodVersion: 'FCFE_DCF_V1';
+  readonly methodVersion: typeof valuationMethodVersion;
   readonly valuationDate: string;
   readonly baseFcfe: {
     readonly amount: string;
@@ -69,7 +71,7 @@ export function readValuationInputs(response: unknown): ValuationInputResult {
   }
 
   const inputs = record(financials?.valuationInputs);
-  if (inputs?.methodVersion !== 'FCFE_DCF_V1') {
+  if (inputs?.methodVersion !== valuationMethodVersion) {
     return invalid('INVALID_METHOD', 'The response must supply FCFE_DCF_V1 inputs.');
   }
   const { valuationDate } = inputs;

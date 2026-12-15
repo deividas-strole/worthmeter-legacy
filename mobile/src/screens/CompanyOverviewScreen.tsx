@@ -9,6 +9,7 @@ import { FinancialPlot, WorthMeterGauge } from '../ui/FinancialCharts.tsx';
 import { FinancialStatus, UnavailableValuation } from '../ui/ValuationUI.tsx';
 import { useCompanySession } from '../valuation/CompanySession.tsx';
 import { formatAmount, historyPoints, historyWindow } from '../valuation/presentation.ts';
+import { Disclaimer } from '../ui/EducationUI.tsx';
 
 export function CompanyOverviewScreen({ identity, navigation, selectIssuer }:
   NativeStackScreenProps<CompanyRoutes, 'Overview'> & {
@@ -96,6 +97,7 @@ export function CompanyOverviewScreen({ identity, navigation, selectIssuer }:
       <Action label="View historical financials" onPress={() => navigation.navigate('History')} />
     </Card>}
     {data && !latest && <Copy>No annual financial periods are available.</Copy>}
-    <Copy muted>For education only. WorthMeter does not provide investment advice.</Copy>
+    {data && <Action label="View company data sources" onPress={() => navigation.navigate('CompanySources', undefined)} />}
+    <Disclaimer />
   </ScrollView>;
 }

@@ -42,7 +42,7 @@ Scan the QR code with a compatible Expo Go installation on Android. If an Androi
 
 ## Verify financial history and valuation
 
-The overview loads annual financials separately from the company profile. With the live backend, open Apple and check the five-period FCF preview, then open **View historical financials**. Switch between chart and table and compare the selected period against its filing. Apple can have usable financial history with unavailable valuation inputs. The full Learn and filing provenance screens belong to issue #14.
+The overview loads annual financials separately from the company profile. With the live backend, open Apple and check the five-period FCF preview, then open **View historical financials**. Switch between chart and table and compare the selected period against its filing. Apple can have usable financial history with unavailable valuation inputs.
 
 To verify the eligible valuation flow on a phone, run the fictional fixture server in a separate terminal from `mobile/`. Replace the example address with your computer's LAN address.
 
@@ -55,6 +55,13 @@ In the Expo terminal, use the same address with port 18093, restart Expo, and re
 On Android, let the profile, financials, and bundle finish loading before disconnecting from Wi-Fi. Check that the loaded calculator can still recalculate and shows the offline message. Reconnect and refresh with the same fixture server started with `--expired` after the address to verify that an expired response withholds the estimate. Check TalkBack, large text, both themes and the chart's equivalent data table. Restore the live backend URL and restart Expo when finished.
 
 Financial data remains in memory for the active company. The older SEC retrieval timestamp governs its 24-hour freshness limit. Verified shares must remain within the 180-day UTC date window. Treasury has a separate two-hour limit and does not block valuation. Refresh respects the backend's retry timing and preserves current assumptions. The app warns when retained history is expired and withholds stale estimates.
+
+## Verify Learn and filing sources on Android
+
+1. In the live preview, open **Learn → WorthMeter methodology**. Expand **Show calculation steps** and check that CAPM is a hypothetical example. In **Financial glossary**, search for `capex`. Open **Worked valuation example** and verify that EXMP is labeled fictional. Once the app has loaded, turn off Wi-Fi and mobile data to check that the bundled topics remain readable.
+2. Reconnect and open **AAPL → View historical financials**. Select the period ending **2025-09-27**, choose **View sources for this fiscal period**, and expand **Historical free cash flow**. It should show **$98,767,000,000**, with **$111,482,000,000** in operating cash flow and **$12,715,000,000** in capex. Expand either input and open its SEC filing. When the API cites Apple’s 2026 Form 10-K, check the fiscal 2025 comparative column. Filing dates and accession numbers follow the filing selected by the backend.
+3. Return from the browser and use Android Back. Check that your fiscal period and history context remain. In the fictional valuation preview, check that returning from **View valuation input sources** or **Learn WorthMeter methodology** also preserves your assumptions.
+4. Check TalkBack reading order and announcements for headings, expanded disclosures, fiscal-period selection, and links. Repeat with large text and both themes. Settings links to the shared methodology, sources, disclaimer, and About screens. Support, privacy, and license destinations remain deferred.
 
 ## Valuation engine
 

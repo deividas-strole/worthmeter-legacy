@@ -4,6 +4,7 @@ import type { ResearchProps } from '../navigation/routes.ts';
 import { usePreferences } from '../preferences/Preferences.tsx';
 import { useCompanySearch } from '../research/useCompanySearch.ts';
 import { Action, Card, CompanyList, Copy, Loading, RequestError, SearchField, screenContent } from '../ui/ResearchUI.tsx';
+import { Disclaimer } from '../ui/EducationUI.tsx';
 
 export function ResearchScreen({ navigation }: ResearchProps) {
   const [query, setQuery] = useState('');
@@ -36,7 +37,7 @@ export function ResearchScreen({ navigation }: ResearchProps) {
         <Action label="Manage recent research" onPress={() => navigation.navigate('Settings')} />
       </> : <Copy muted>Companies you open will appear here.</Copy>}
       <Action label="New to valuation? Learn" onPress={() => navigation.navigate('Learn')} />
-      <Copy muted>For education only. WorthMeter does not provide investment advice.</Copy>
+      <Disclaimer />
     </ScrollView>
   );
 }

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { CompanyRoutes } from '../navigation/routes.ts';
 import { annualMetrics } from '../api/financials.ts';
 import { FinancialPlot } from '../ui/FinancialCharts.tsx';
-import { Card, Copy, screenContent } from '../ui/ResearchUI.tsx';
+import { Action, Card, Copy, screenContent } from '../ui/ResearchUI.tsx';
 import { CompanyHeading, FinancialStatus, Options } from '../ui/ValuationUI.tsx';
 import { useCompanySession } from '../valuation/CompanySession.tsx';
 import { formatAmount, historicalMetrics, historyPoints, historyValue, historyWindow, periodLabel,
@@ -12,7 +14,7 @@ const yearsOptions = [{ value: '5', label: '5 years' }, { value: '10', label: '1
 const displayOptions = [{ value: 'chart', label: 'Chart' }, { value: 'table', label: 'Data table' }] as const;
 const metricOptions = Object.entries(historicalMetrics).map(([value, label]) => ({ value: value as HistoryMetric, label }));
 
-export function HistoricalFinancialsScreen() {
+export function HistoricalFinancialsScreen({ navigation }: NativeStackScreenProps<CompanyRoutes, 'History'>) {
   const { data } = useCompanySession();
   const [years, setYears] = useState<'5' | '10'>('5');
   const [display, setDisplay] = useState<'chart' | 'table'>('chart');
@@ -49,6 +51,7 @@ export function HistoricalFinancialsScreen() {
             {' '}{formatAmount(row[key as keyof typeof annualMetrics]?.amount ?? null)}</Copy>)}
           <Copy>Net borrowing · {formatAmount(historyValue(row, 'netBorrowing'))}</Copy>
           {row.warnings.map(warning => <Copy key={warning.code}>{warning.message}</Copy>)}
+          <Action label="View sources for this fiscal period" onPress={() => navigation.navigate('CompanySources', { periodEnd: row.periodEnd })} />
         </Card>
       </> : <Copy>No annual financial periods are available.</Copy>}
       {data.balances.length > 0 && <Card>

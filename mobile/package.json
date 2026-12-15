@@ -28,7 +28,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --test src/valuation/dcf.test.ts src/research/research.test.ts src/valuation/valuation-ui.test.ts",
+    "test": "node --test src/valuation/dcf.test.ts src/research/research.test.ts src/valuation/valuation-ui.test.ts src/learn/education.test.ts",
     "typecheck": "tsc --noEmit",
     "export:android": "expo export --platform android"
   },

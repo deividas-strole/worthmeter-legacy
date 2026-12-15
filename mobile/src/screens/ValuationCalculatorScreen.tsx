@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Linking, ScrollView, TextInput, View } from 'react-native';
+import { Alert, ScrollView, TextInput, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { useTheme } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -11,6 +11,7 @@ import { useCompanySession } from '../valuation/CompanySession.tsx';
 import { scenarioLabels, scenarioNames } from '../valuation/presentation.ts';
 import type { ScenarioAssumptions } from '../valuation/dcf.ts';
 import { isPlainDecimal } from '../valuation/inputs.ts';
+import { Disclaimer, OfficialLink } from '../ui/EducationUI.tsx';
 
 const fields: { key: keyof ScenarioAssumptions; label: string; min: number; max: number }[] = [
   { key: 'forecastGrowth', label: 'Forecast growth', min: -10, max: 15 },
@@ -82,15 +83,14 @@ export function ValuationCalculatorScreen({ navigation }: NativeStackScreenProps
       {rate ? <>
         <Copy>{rate.ratePercent}% · observation {rate.observationDate}</Copy>
         <Copy muted>Retrieved {new Date(rate.retrievedAt).toLocaleString()}</Copy>
-        <Action label="Open Treasury source" onPress={() => {
-          Linking.openURL(rate.sourceUrl).catch(() => Alert.alert('Could not open the Treasury source.'));
-        }} />
+        <OfficialLink label="Open Treasury source" url={rate.sourceUrl} />
       </> : <Copy>{session.treasury.loading ? 'Loading Treasury rate' : 'Treasury rate unavailable or expired'}</Copy>}
       {session.treasury.error?.retryAt ? <Copy muted>Retry after {new Date(session.treasury.error.retryAt).toLocaleTimeString()}.</Copy> : null}
       <Action label="Refresh Treasury reference" onPress={session.treasury.refresh}
         disabled={session.treasury.loading || session.offline} />
       <Copy muted>Informational only. Your cost of equity controls the valuation.</Copy>
     </Card>
-    <Copy muted>For education only. WorthMeter does not provide investment advice.</Copy>
+    <Action label="Learn WorthMeter methodology" onPress={() => navigation.navigate('LearnTopic', { topic: 'methodology' })} />
+    <Disclaimer detailed />
   </ScrollView>;
 }

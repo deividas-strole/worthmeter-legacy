@@ -22,8 +22,10 @@ export function financialFixture(now: Date) {
     ...fixtureIdentity, asOf, currency: 'USD',
     annualCashFlows: annual.map(([fiscalYear, cfo, capex, fcf, proceeds, repayments, fcfe]) => ({
       fiscalYear, periodStart: fiscalYear + '-01-01', periodEnd: fiscalYear + '-12-31', warnings: [],
-      operatingCashFlow: fact(cfo), capitalExpenditures: fact(capex), reportedFreeCashFlow: fact(fcf),
-      debtProceeds: fact(proceeds), debtRepayments: fact(repayments), estimatedFcfe: fact(fcfe),
+      operatingCashFlow: fact(cfo), capitalExpenditures: fact(capex),
+      reportedFreeCashFlow: { ...fact(fcf), inputs: ['operatingCashFlow', 'capitalExpenditures'] },
+      debtProceeds: fact(proceeds), debtRepayments: fact(repayments),
+      estimatedFcfe: fcfe === null ? null : { ...fact(fcfe), inputs: ['operatingCashFlow', 'capitalExpenditures', 'debtProceeds', 'debtRepayments'] },
     })),
     cashAndEquivalents: null, currentLongTermDebt: null, noncurrentLongTermDebt: null, totalDebt: null, sharesOutstanding: shares,
     valuationEligibility: { supported: true, reasons: [] },
