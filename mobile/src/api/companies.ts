@@ -1,5 +1,5 @@
 export type CompanyIdentity = { ticker: string; cik: string; name: string };
-type Reason = { code: string; message: string };
+export type Reason = { code: string; message: string };
 export type SearchResults = { results: CompanyIdentity[]; retrievedAt: string; stale: boolean };
 export type CompanyProfile = CompanyIdentity & {
   industry: string | null;
@@ -23,7 +23,7 @@ export class CompanyApiError extends Error {
   }
 }
 
-function record(value: unknown): Record<string, unknown> {
+export function record(value: unknown): Record<string, unknown> {
   if (value && typeof value === 'object' && !Array.isArray(value)) return value as Record<string, unknown>;
   throw new CompanyApiError('INVALID_RESPONSE');
 }
@@ -41,7 +41,7 @@ function identities(value: unknown): CompanyIdentity[] {
   throw new CompanyApiError('INVALID_RESPONSE');
 }
 
-function timestamp(value: unknown): string {
+export function timestamp(value: unknown): string {
   if (typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) && Number.isFinite(Date.parse(value))) return value;
   throw new CompanyApiError('INVALID_RESPONSE');
 }
@@ -51,7 +51,7 @@ function nullableText(value: unknown): string | null {
   throw new CompanyApiError('INVALID_RESPONSE');
 }
 
-function staleFlag(value: unknown): boolean {
+export function staleFlag(value: unknown): boolean {
   if (typeof value === 'boolean') return value;
   throw new CompanyApiError('INVALID_RESPONSE');
 }
@@ -62,8 +62,8 @@ export function retryDeadline(value: string | null, now = Date.now()): number | 
   if (Number.isFinite(deadline) && deadline > now) return deadline;
 }
 
-export function createCompanyApi(origin: string | undefined, request: typeof fetch = fetch) {
-  async function get(path: string, signal: AbortSignal): Promise<Record<string, unknown>> {
+export function createApiGet(origin: string | undefined, request: typeof fetch = fetch) {
+  return async (path: string, signal: AbortSignal) => {
     const base = origin?.trim().replace(/\/$/, '');
     if (!base || !/^https?:\/\/[^/?#\s@]+$/.test(base)) throw new CompanyApiError('CONFIGURATION');
     const controller = new AbortController();
@@ -72,7 +72,8 @@ export function createCompanyApi(origin: string | undefined, request: typeof fet
     signal.addEventListener('abort', cancel, { once: true });
     const timeout = setTimeout(cancel, 40_000);
     try {
-      const response = await request(base + '/api/v1/companies' + path, { signal: controller.signal });
+      const response = await request(base + '/api/v1' + path, { signal: controller.signal });
+      const serverDate = response.headers.get('Date');
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
         const body = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {};
@@ -88,7 +89,7 @@ export function createCompanyApi(origin: string | undefined, request: typeof fet
         throw new CompanyApiError(codes[response.status] ?? 'SERVER_ERROR', [],
           response.status === 429 || response.status === 503 ? retryDeadline(response.headers.get('Retry-After')) : undefined);
       }
-      return record(payload);
+      return { body: record(payload), serverDate };
     } catch (error) {
       if (error instanceof CompanyApiError) throw error;
       throw new CompanyApiError(controller.signal.aborted && !signal.aborted ? 'TIMEOUT' : 'NETWORK');
@@ -96,17 +97,20 @@ export function createCompanyApi(origin: string | undefined, request: typeof fet
       clearTimeout(timeout);
       signal.removeEventListener('abort', cancel);
     }
-  }
+  };
+}
 
+export function createCompanyApi(origin: string | undefined, request: typeof fetch = fetch) {
+  const get = createApiGet(origin, request);
   return {
     async searchCompanies(query: string, signal: AbortSignal): Promise<SearchResults> {
       const q = query.trim();
       if (!q || q.length > 100) throw new CompanyApiError('INVALID_REQUEST');
-      const body = await get('/search?q=' + encodeURIComponent(q), signal);
+      const { body } = await get('/companies/search?q=' + encodeURIComponent(q), signal);
       return { results: identities(body.results), retrievedAt: timestamp(body.retrievedAt), stale: staleFlag(body.stale) };
     },
     async getCompanyProfile(identity: CompanyIdentity, signal: AbortSignal): Promise<CompanyProfile> {
-      const body = await get('/' + encodeURIComponent(identity.ticker) + '/profile?cik=' + encodeURIComponent(identity.cik), signal);
+      const { body } = await get('/companies/' + encodeURIComponent(identity.ticker) + '/profile?cik=' + encodeURIComponent(identity.cik), signal);
       const selected = { ticker: body.ticker, cik: body.cik, name: body.name };
       if (!isCompanyIdentity(selected) || selected.ticker !== identity.ticker || selected.cik !== identity.cik) {
         throw new CompanyApiError('INVALID_RESPONSE');

@@ -1,20 +1,30 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { CompanyApiError, companyApi, type CompanyProfile } from '../api/companies.ts';
-import type { RootRoutes } from '../navigation/routes.ts';
+import { CompanyApiError, companyApi, type CompanyIdentity, type CompanyProfile } from '../api/companies.ts';
+import type { CompanyRoutes } from '../navigation/routes.ts';
 import { usePreferences } from '../preferences/Preferences.tsx';
 import { Action, Card, CompanyList, Copy, Loading, RequestError, screenContent } from '../ui/ResearchUI.tsx';
+import { FinancialPlot, WorthMeterGauge } from '../ui/FinancialCharts.tsx';
+import { FinancialStatus, UnavailableValuation } from '../ui/ValuationUI.tsx';
+import { useCompanySession } from '../valuation/CompanySession.tsx';
+import { formatAmount, historyPoints, historyWindow } from '../valuation/presentation.ts';
 
-export function CompanyOverviewScreen({ route, navigation }: NativeStackScreenProps<RootRoutes, 'Company'>) {
-  const identity = route.params;
+export function CompanyOverviewScreen({ identity, navigation, selectIssuer }:
+  NativeStackScreenProps<CompanyRoutes, 'Overview'> & {
+    identity: CompanyIdentity; selectIssuer: (candidate: CompanyIdentity) => void;
+  }) {
+  const { data, estimates, inputs, offline, scenarios } = useCompanySession();
   const { addRecent } = usePreferences();
   const [attempt, setAttempt] = useState(0);
   const [profile, setProfile] = useState<CompanyProfile>();
   const [error, setError] = useState<CompanyApiError>();
   const [loading, setLoading] = useState(true);
   useEffect(() => {
+    if (offline) { setLoading(false); return; }
     const controller = new AbortController();
+    setLoading(true);
+    setError(undefined);
     companyApi.getCompanyProfile(identity, controller.signal).then(data => {
       if (!controller.signal.aborted) {
         setProfile(data);
@@ -24,13 +34,15 @@ export function CompanyOverviewScreen({ route, navigation }: NativeStackScreenPr
       if (!controller.signal.aborted) setError(failure instanceof CompanyApiError ? failure : new CompanyApiError('NETWORK'));
     }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [identity, attempt, addRecent]);
+  }, [identity, attempt, addRecent, offline]);
 
   function refresh() {
     setError(undefined);
     setLoading(true);
     setAttempt(value => value + 1);
   }
+  const preview = historyWindow(data?.annualCashFlows ?? [], 5);
+  const latest = preview[preview.length - 1];
   const coverageLabels = { SUPPORTED: 'Listing supported', UNSUPPORTED: 'Listing outside coverage', UNVERIFIED: 'Listing coverage unverified' };
   return <ScrollView contentContainerStyle={screenContent}>
     <Copy heading>{profile?.ticker ?? identity.ticker}</Copy>
@@ -39,8 +51,8 @@ export function CompanyOverviewScreen({ route, navigation }: NativeStackScreenPr
     {loading && <Loading label={profile ? 'Refreshing company profile' : 'Loading company profile'} />}
     {error?.code === 'AMBIGUOUS_TICKER' ? <Card>
       <Copy heading>Choose an issuer</Copy>
-      <CompanyList companies={error.candidates} showCik onSelect={item => navigation.replace('Company', item)} />
-    </Card> : error && <RequestError error={error} retry={refresh} />}
+      <CompanyList companies={error.candidates} showCik onSelect={selectIssuer} />
+    </Card> : error && !offline && <RequestError error={error} retry={refresh} />}
     {profile && <>
       {(error || profile.stale) && <Copy>Showing the previously retrieved profile.</Copy>}
       <Card>
@@ -62,8 +74,28 @@ export function CompanyOverviewScreen({ route, navigation }: NativeStackScreenPr
           <Copy muted>Submissions retrieved {new Date(profile.retrievedAt.submissions).toLocaleString()}</Copy>
         </View>
       </Card>
-      {!error && <Action label="Refresh company profile" onPress={refresh} disabled={loading} />}
+      {!error && <Action label="Refresh company profile" onPress={refresh} disabled={loading || offline} />}
     </>}
-    {error?.code === 'COMPANY_NOT_FOUND' && <Action label="Back to search" onPress={() => navigation.goBack()} />}
+    <FinancialStatus canRefresh />
+    {estimates ? <WorthMeterGauge results={estimates} /> : <UnavailableValuation />}
+    {inputs && <>
+      <Copy>Base assumptions · Growth {scenarios.base.forecastGrowth}% · Cost of equity {scenarios.base.costOfEquity}%
+        {' '}· Terminal growth {scenarios.base.terminalGrowth}%</Copy>
+      <Action label="Explore valuation" onPress={() => navigation.navigate('Calculator')} />
+    </>}
+    {latest && <Card>
+      <Copy heading>Historical free cash flow</Copy>
+      <Copy muted>USD · Operating cash flow less capital expenditures</Copy>
+      <FinancialPlot points={historyPoints(preview, 'reportedFreeCashFlow')} />
+      <Copy>Latest period ended {latest.periodEnd} · {formatAmount(latest.reportedFreeCashFlow?.amount ?? null)}</Copy>
+      <Copy muted>{data?.annualCashFlows.length} annual periods available</Copy>
+      {inputs && <>
+        <Copy>Median FCFE {formatAmount(inputs.baseFcfe.amount)}</Copy>
+        <Copy>{formatAmount(inputs.sharesOutstanding.amount, false)} common shares · {inputs.sharesOutstanding.asOf}</Copy>
+      </>}
+      <Action label="View historical financials" onPress={() => navigation.navigate('History')} />
+    </Card>}
+    {data && !latest && <Copy>No annual financial periods are available.</Copy>}
+    <Copy muted>For education only. WorthMeter does not provide investment advice.</Copy>
   </ScrollView>;
 }

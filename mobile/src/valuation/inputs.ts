@@ -43,7 +43,7 @@ function isReason(value: unknown): value is Reason {
   return typeof reason?.code === 'string' && typeof reason.message === 'string';
 }
 
-function isCalendarDate(value: unknown): value is string {
+export function isCalendarDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.length !== 10) {
     return false;
   }

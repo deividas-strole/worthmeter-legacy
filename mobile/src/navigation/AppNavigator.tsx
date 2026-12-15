@@ -1,18 +1,23 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, Text, useColorScheme } from 'react-native';
+import { Pressable, ScrollView, Text, useColorScheme } from 'react-native';
 import { usePreferences } from '../preferences/Preferences.tsx';
 import { CompanyOverviewScreen } from '../screens/CompanyOverviewScreen.tsx';
 import { ResearchScreen } from '../screens/ResearchScreen.tsx';
 import { SearchResultsScreen } from '../screens/SearchResultsScreen.tsx';
 import { SettingsScreen } from '../screens/SettingsScreen.tsx';
+import { HistoricalFinancialsScreen } from '../screens/HistoricalFinancialsScreen.tsx';
+import { ValuationCalculatorScreen } from '../screens/ValuationCalculatorScreen.tsx';
+import { ValuationResultsScreen } from '../screens/ValuationResultsScreen.tsx';
+import { CompanySession } from '../valuation/CompanySession.tsx';
 import { Card, Copy, darkTheme, lightTheme, screenContent } from '../ui/ResearchUI.tsx';
-import type { HomeRoutes, RootRoutes } from './routes.ts';
+import type { CompanyRoutes, HomeRoutes, RootRoutes } from './routes.ts';
 
 const Tabs = createBottomTabNavigator<HomeRoutes>();
 const Stack = createNativeStackNavigator<RootRoutes>();
+const CompanyStack = createNativeStackNavigator<CompanyRoutes>();
 const icons: Record<keyof HomeRoutes, string> = { Research: '⌕', Learn: '▤', Settings: '⚙' };
 
 function LearnScreen() {
@@ -37,6 +42,26 @@ function HomeTabs() {
   </Tabs.Navigator>;
 }
 
+function CompanyFlow({ route, navigation }: NativeStackScreenProps<RootRoutes, 'Company'>) {
+  const identity = route.params;
+  return <CompanySession key={identity.ticker + ':' + identity.cik} identity={identity}>
+    <CompanyStack.Navigator initialRouteName="Overview">
+      <CompanyStack.Screen name="Overview" options={{ title: 'Company overview', headerBackVisible: false,
+        headerLeft: ({ tintColor }) => <Pressable accessibilityRole="button" accessibilityLabel="Go back"
+          onPress={() => navigation.goBack()} style={{ minWidth: 48, minHeight: 48, justifyContent: 'center' }}>
+          <Text style={{ color: tintColor, fontSize: 26 }}>‹</Text>
+        </Pressable>,
+      }}>
+        {props => <CompanyOverviewScreen {...props} identity={identity}
+          selectIssuer={candidate => navigation.replace('Company', candidate)} />}
+      </CompanyStack.Screen>
+      <CompanyStack.Screen name="History" component={HistoricalFinancialsScreen} options={{ title: 'Historical financials' }} />
+      <CompanyStack.Screen name="Calculator" component={ValuationCalculatorScreen} options={{ title: 'DCF calculator' }} />
+      <CompanyStack.Screen name="ValuationResults" component={ValuationResultsScreen} options={{ title: 'Valuation results' }} />
+    </CompanyStack.Navigator>
+  </CompanySession>;
+}
+
 export function AppNavigator() {
   const { appearance } = usePreferences();
   const system = useColorScheme();
@@ -46,7 +71,7 @@ export function AppNavigator() {
     <Stack.Navigator initialRouteName="Home">
       <Stack.Screen name="Home" component={HomeTabs} options={{ headerShown: false }} />
       <Stack.Screen name="Results" component={SearchResultsScreen} options={{ title: 'Search results' }} />
-      <Stack.Screen name="Company" component={CompanyOverviewScreen} options={{ title: 'Company overview' }} />
+      <Stack.Screen name="Company" component={CompanyFlow} options={{ headerShown: false }} />
     </Stack.Navigator>
   </NavigationContainer>;
 }

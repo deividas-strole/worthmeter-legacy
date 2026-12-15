@@ -40,7 +40,21 @@ Scan the QR code with a compatible Expo Go installation on Android. If an Androi
 4. Scan the QR code in Expo Go. Try `AAPL` suggestions and explicit search, choose Apple Inc., and verify the name and CIK `0000320193`. Listing coverage can be unverified while company details are available. Refresh should retain the backend retrieval timestamps while the SEC feeds are cached.
 5. Use Android Back to check that the previous search remains. Check that recent research and appearance survive a restart, clear history after confirmation, and try a no-match search and a disconnected request. Try TalkBack, enlarged text and both themes. Same-ticker ambiguity and alternate coverage responses are also exercised by fictional automated fixtures.
 
-Research uses the search and profile endpoints. The overview currently shows identity, listing coverage and profile freshness. Financial history and valuation screens, the full Learn content, production branding and the native accessibility review belong to follow-on work.
+## Verify financial history and valuation
+
+The overview loads annual financials separately from the company profile. With the live backend, open Apple and check the five-period FCF preview, then open **View historical financials**. Switch between chart and table and compare the selected period against its filing. Apple can have usable financial history with unavailable valuation inputs. The full Learn and filing provenance screens belong to issue #14.
+
+To verify the eligible valuation flow on a phone, run the fictional fixture server in a separate terminal from `mobile/`. Replace the example address with your computer's LAN address.
+
+```powershell
+node tools/financial-fixture-server.ts 192.168.1.50
+```
+
+In the Expo terminal, use the same address with port 18093, restart Expo, and reload the app. Search for `EXMP`, which is labeled fictional. Expect USD $83.15 bear, $114.47 base and $170.45 bull. Change assumptions and confirm the estimates update immediately. Switch to Advanced, edit an individual scenario, and check that switching back requests confirmation. Reset should restore the three expected estimates.
+
+On Android, let the profile, financials, and bundle finish loading before disconnecting from Wi-Fi. Check that the loaded calculator can still recalculate and shows the offline message. Reconnect and refresh with the same fixture server started with `--expired` after the address to verify that an expired response withholds the estimate. Check TalkBack, large text, both themes and the chart's equivalent data table. Restore the live backend URL and restart Expo when finished.
+
+Financial data remains in memory for the active company. The older SEC retrieval timestamp governs its 24-hour freshness limit. Verified shares must remain within the 180-day UTC date window. Treasury has a separate two-hour limit and does not block valuation. Refresh respects the backend's retry timing and preserves current assumptions. The app warns when retained history is expired and withholds stale estimates.
 
 ## Valuation engine
 
