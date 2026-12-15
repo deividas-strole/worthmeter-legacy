@@ -25,6 +25,23 @@ npm start
 
 Scan the QR code with a compatible Expo Go installation on Android. If an Android emulator is configured and available, press `a` in the Expo terminal. The export command checks the JavaScript bundle. A local native build requires the Android SDK platform and build tools for the selected Expo SDK.
 
+## Verify Research on an Android phone
+
+1. Start the backend in IntelliJ with `WORTHMETER_SEC_USER_AGENT` set as described in the [backend README](../backend/README.md).
+2. Connect the phone and development computer to the same network. Open `http://<computer-LAN-IP>:8080/api/v1/health` in the phone browser and confirm it returns `{"status":"UP"}`. The phone needs the computer's reachable address. If it cannot connect, check the backend bind address and whether the OS firewall allows your authorized development traffic.
+3. Set the public API origin before launching Expo. From `mobile/` in PowerShell:
+
+   ```powershell
+   $env:EXPO_PUBLIC_API_BASE_URL = 'http://192.168.1.50:8080'
+   npm start
+   ```
+
+   Replace the example address with your computer's LAN address. Use an HTTPS origin for production. Keep the SEC contact and credentials on the backend.
+4. Scan the QR code in Expo Go. Try `AAPL` suggestions and explicit search, choose Apple Inc., and verify the name and CIK `0000320193`. Listing coverage can be unverified while company details are available. Refresh should retain the backend retrieval timestamps while the SEC feeds are cached.
+5. Use Android Back to check that the previous search remains. Check that recent research and appearance survive a restart, clear history after confirmation, and try a no-match search and a disconnected request. Try TalkBack, enlarged text and both themes. Same-ticker ambiguity and alternate coverage responses are also exercised by fictional automated fixtures.
+
+Research uses the search and profile endpoints. The overview currently shows identity, listing coverage and profile freshness. Financial history and valuation screens, the full Learn content, production branding and the native accessibility review belong to follow-on work.
+
 ## Valuation engine
 
 `readValuationInputs` accepts the valuation fields from an API financials response, preserves the backend's ineligibility reasons, and validates the eligible input shape. Calculations consume the validated inputs and assumption strings in percentage points. For example, `"2.5"` becomes `0.025` for calculation. Treasury rates are informational.

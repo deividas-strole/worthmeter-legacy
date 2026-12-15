@@ -3,11 +3,18 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "@react-navigation/bottom-tabs": "^7",
+    "@react-navigation/native": "^7",
+    "@react-navigation/native-stack": "^7",
     "decimal.js": "10.6.0",
     "expo": "~58.1.2",
     "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
-    "react-native": "0.88.1"
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
@@ -18,7 +25,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "test": "node --test src/valuation/dcf.test.ts",
+    "test": "node --test src/valuation/dcf.test.ts src/research/research.test.ts",
     "typecheck": "tsc --noEmit",
     "export:android": "expo export --platform android"
   },
